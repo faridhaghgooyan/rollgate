@@ -44,6 +44,13 @@ final class FlagdDocumentTest extends TestCase
         self::assertTrue($flags['banner']->enabled);
     }
 
+    public function testParsesTheExampleFile(): void
+    {
+        $flags = FlagdDocument::parse((string) file_get_contents(__DIR__.'/../../examples/flags.json'));
+
+        self::assertSame(['new-checkout', 'search-backend', 'max-upload-mb'], array_keys($flags));
+    }
+
     public function testDumpThenParseIsLossless(): void
     {
         $flags = [

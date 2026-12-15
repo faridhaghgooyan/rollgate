@@ -1,0 +1,39 @@
+{
+  "$schema": "https://flagd.dev/schema/v0/flags.json",
+  "flags": {
+    "new-checkout": {
+      "state": "ENABLED",
+      "variants": { "on": true, "off": false },
+      "defaultVariant": "off",
+      "targeting": {
+        "if": [
+          { "$ref": "isStaff" }, "on",
+          { "fractional": [["on", 10], ["off", 90]] }
+        ]
+      },
+      "metadata": { "description": "The rebuilt checkout flow", "owner": "payments" }
+    },
+    "search-backend": {
+      "state": "ENABLED",
+      "variants": { "legacy": "mysql", "new": "meilisearch" },
+      "defaultVariant": "legacy",
+      "targeting": {
+        "if": [
+          { "in": [{ "var": "country" }, ["NL", "BE"]] }, "new",
+          null
+        ]
+      }
+    },
+    "max-upload-mb": {
+      "state": "ENABLED",
+      "variants": { "free": 10, "pro": 500 },
+      "defaultVariant": "free",
+      "targeting": {
+        "if": [{ "==": [{ "var": "plan" }, "pro"] }, "pro", null]
+      }
+    }
+  },
+  "$evaluators": {
+    "isStaff": { "ends_with": [{ "var": "email" }, "@example.com"] }
+  }
+}
