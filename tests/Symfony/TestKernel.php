@@ -18,7 +18,7 @@ final class TestKernel extends Kernel
      */
     public function __construct(private readonly array $rollgateConfig = ['client' => 'test.redis'])
     {
-        parent::__construct('test', true);
+        parent::__construct('test', false);
     }
 
     public function registerBundles(): iterable

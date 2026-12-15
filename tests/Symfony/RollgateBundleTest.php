@@ -27,10 +27,16 @@ final class RollgateBundleTest extends TestCase
 {
     /** @var list<TestKernel> */
     private array $kernels = [];
+    private mixed $exceptionHandler = null;
 
     public static function setUpBeforeClass(): void
     {
         (new Filesystem())->remove(sys_get_temp_dir().'/rollgate-tests');
+    }
+
+    protected function setUp(): void
+    {
+        $this->exceptionHandler = self::exceptionHandler();
     }
 
     protected function tearDown(): void
@@ -39,6 +45,19 @@ final class RollgateBundleTest extends TestCase
             $kernel->shutdown();
         }
         $this->kernels = [];
+
+        // Symfony 6.4 installs its error handler on boot; put PHPUnit's back.
+        for ($i = 0; $i < 10 && self::exceptionHandler() !== $this->exceptionHandler; ++$i) {
+            restore_exception_handler();
+        }
+    }
+
+    private static function exceptionHandler(): mixed
+    {
+        $handler = set_exception_handler(null);
+        set_exception_handler($handler);
+
+        return $handler;
     }
 
     public function testWiresServices(): void
