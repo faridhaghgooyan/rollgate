@@ -75,7 +75,10 @@ final class FlagManager
      * rest. A user stays in the same bucket as the percentage grows, so
      * going from 10% to 25% only adds users.
      *
-     * This replaces the flag's targeting with one fractional rule. Contexts
+     * Other targeting rules are kept: if the flag already has a fractional
+     * rule, only that rule changes; otherwise the existing rules run first
+     * and the rollout applies to everyone they leave undecided (a rule
+     * result of null or false counts as undecided). Contexts
      * without a targeting key get the flag's default variant.
      */
     public function rollout(string $key, float $percent, string $variant = 'on', string $otherwise = 'off', ?string $actor = null, ?string $comment = null): void
@@ -91,9 +94,55 @@ final class FlagManager
         }
         // Weights out of 10,000 allow rollouts in steps of 0.01%.
         $on = (int) round($percent * 100);
-        $targeting = ['fractional' => [[$variant, $on], [$otherwise, 10_000 - $on]]];
+        $fractional = ['fractional' => [[$variant, $on], [$otherwise, 10_000 - $on]]];
 
-        $this->write($before->withTargeting($targeting), $before, AuditEntry::ROLLOUT, $actor, $comment);
+        $this->write($before->withTargeting(self::withRollout($before->targeting, $fractional, $key)), $before, AuditEntry::ROLLOUT, $actor, $comment);
+    }
+
+    /**
+     * @param array<mixed>|null $targeting
+     * @param array<mixed>      $fractional
+     *
+     * @return array<mixed>
+     */
+    private static function withRollout(?array $targeting, array $fractional, string $key): array
+    {
+        if (null === $targeting) {
+            return $fractional;
+        }
+        $found = 0;
+        $replaced = self::replaceFractional($targeting, $fractional, $found);
+        if ($found > 1) {
+            throw new InvalidFlagException(sprintf('Flag "%s" has %d fractional rules; edit its targeting directly to change one.', $key, $found));
+        }
+        if (1 === $found) {
+            return $replaced;
+        }
+
+        // Existing rules decide first; the rollout covers whoever they leave undecided.
+        return ['or' => [$targeting, $fractional]];
+    }
+
+    /**
+     * @param array<mixed> $rule
+     * @param array<mixed> $fractional
+     *
+     * @return array<mixed>
+     */
+    private static function replaceFractional(array $rule, array $fractional, int &$found): array
+    {
+        if (1 === count($rule) && array_key_exists('fractional', $rule)) {
+            ++$found;
+
+            return $fractional;
+        }
+        foreach ($rule as $k => $value) {
+            if (is_array($value)) {
+                $rule[$k] = self::replaceFractional($value, $fractional, $found);
+            }
+        }
+
+        return $rule;
     }
 
     /**

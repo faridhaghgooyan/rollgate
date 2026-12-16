@@ -76,6 +76,44 @@ final class FlagManagerTest extends TestCase
         self::assertSame(AuditEntry::ROLLOUT, $this->audit->latest(1)[0]->action);
     }
 
+    public function testRolloutKeepsOtherRules(): void
+    {
+        $rollgate = new Rollgate($this->store);
+        $staff = ['if' => [['ends_with' => [['var' => 'email'], '@example.com']], 'on', null]];
+        $this->manager->save(Flag::boolean('a')->withTargeting($staff));
+
+        $this->manager->rollout('a', 0);
+
+        self::assertSame(['or' => [$staff, ['fractional' => [['on', 0], ['off', 10_000]]]]], $this->manager->get('a')->targeting);
+        self::assertTrue($rollgate->isEnabled('a', Context::for('u1', ['email' => 'ana@example.com'])));
+        self::assertFalse($rollgate->isEnabled('a', Context::for('u1', ['email' => 'bob@gmail.com'])));
+
+        // A second rollout only changes the percentage.
+        $this->manager->rollout('a', 100);
+        self::assertSame(['or' => [$staff, ['fractional' => [['on', 10_000], ['off', 0]]]]], $this->manager->get('a')->targeting);
+        self::assertTrue($rollgate->isEnabled('a', Context::for('u1', ['email' => 'bob@gmail.com'])));
+    }
+
+    public function testRolloutReplacesANestedFractionalRule(): void
+    {
+        $targeting = ['if' => [['==' => [['var' => 'plan'], 'pro']], 'on', ['fractional' => [['on', 10], ['off', 90]]]]];
+        $this->manager->save(Flag::boolean('a')->withTargeting($targeting));
+
+        $this->manager->rollout('a', 25);
+
+        self::assertSame(['if' => [['==' => [['var' => 'plan'], 'pro']], 'on', ['fractional' => [['on', 2500], ['off', 7500]]]]], $this->manager->get('a')->targeting);
+    }
+
+    public function testRolloutRefusesToGuessBetweenTwoFractionalRules(): void
+    {
+        $this->manager->save(Flag::boolean('a')->withTargeting(['if' => [['var' => 'beta'], ['fractional' => [['on', 1], ['off', 1]]], ['fractional' => [['on', 1], ['off', 9]]]]]));
+
+        $this->expectException(InvalidFlagException::class);
+        $this->expectExceptionMessage('2 fractional rules');
+
+        $this->manager->rollout('a', 50);
+    }
+
     public function testRolloutOfZeroAndHundred(): void
     {
         $rollgate = new Rollgate($this->store);
