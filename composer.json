@@ -1,6 +1,6 @@
 {
     "name": "rollgate/rollgate",
-    "description": "Self-hosted feature flags for PHP, stored in the Redis you already run. Gradual rollouts, instant kill switches and an admin UI, built on OpenFeature with Symfony and Laravel support.",
+    "description": "Self-hosted feature flags for PHP, stored in the Redis you already run. Sticky percentage rollouts, instant kill switches and an audit log, built on OpenFeature with Symfony support.",
     "type": "library",
     "license": "MIT",
     "keywords": ["feature-flags", "feature-toggles", "openfeature", "redis", "symfony", "rollout", "kill-switch", "flagd"],

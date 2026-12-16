@@ -3,9 +3,10 @@
 [![CI](https://github.com/faridhaghgooyan/rollgate/actions/workflows/ci.yml/badge.svg)](https://github.com/faridhaghgooyan/rollgate/actions/workflows/ci.yml)
 [![PHP](https://img.shields.io/badge/php-8.2%20%E2%80%93%208.5-777bb4)](composer.json)
 [![Symfony](https://img.shields.io/badge/symfony-6.4%20%7C%207%20%7C%208-black)](#symfony)
+[![Packagist](https://img.shields.io/packagist/v/rollgate/rollgate)](https://packagist.org/packages/rollgate/rollgate)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Self-hosted feature flags for PHP, stored in the Redis you already run. Gradual rollouts, instant kill switches and an admin UI, built on OpenFeature with Symfony and Laravel support.
+Self-hosted feature flags for PHP, stored in the Redis you already run. Sticky percentage rollouts, instant kill switches and an audit log, built on OpenFeature with Symfony support.
 
 > **Status: v0.1, early.** The core, the OpenFeature provider and the Symfony bundle work and are tested. The admin UI and the Laravel Pennant driver are next. Expect breaking changes before 1.0.
 
