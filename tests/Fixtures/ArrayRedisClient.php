@@ -9,7 +9,7 @@ use Rollgate\Redis\RedisClient;
 /**
  * A RedisClient that keeps data in memory and counts round trips.
  */
-final class ArrayRedisClient implements RedisClient
+class ArrayRedisClient implements RedisClient
 {
     /** @var array<string, array<string, string>> */
     public array $hashes = [];

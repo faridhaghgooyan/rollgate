@@ -41,7 +41,7 @@ final class RollgateBundle extends AbstractBundle
         $definition->rootNode()
             ->children()
                 ->scalarNode('dsn')
-                    ->info('Redis DSN, e.g. "%env(REDIS_URL)%". Needs symfony/cache. Use this or "client".')
+                    ->info('Redis DSN, e.g. "%env(REDIS_URL)%". Needs symfony/cache. Connect and read timeouts default to 1 second. Use this or "client".')
                     ->defaultNull()
                 ->end()
                 ->scalarNode('client')
@@ -96,7 +96,9 @@ final class RollgateBundle extends AbstractBundle
             }
             $services->set('rollgate.redis_connection', \Redis::class)
                 ->factory([RedisAdapter::class, 'createConnection'])
-                ->args([$config['dsn'], ['lazy' => true]]);
+                // Short timeouts so a Redis outage costs a request at most a second.
+                // Options in the DSN query (?timeout=...) take precedence.
+                ->args([$config['dsn'], ['lazy' => true, 'timeout' => 1, 'read_timeout' => 1]]);
         }
 
         $services->set('rollgate.redis_client', RedisClient::class)

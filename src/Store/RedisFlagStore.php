@@ -16,12 +16,17 @@ use Rollgate\Redis\RedisClient;
  * Call reset() between jobs in long-running workers; the Symfony bundle does
  * this for you. Writes go straight to Redis, so a kill switch reaches every
  * server on its next request.
+ *
+ * If Redis fails during a read, later reads fail straight away without
+ * trying Redis again until reset(), so an outage costs one timeout per
+ * request instead of one per flag.
  */
 final class RedisFlagStore implements FlagStore
 {
     /** @var array<string, Flag|null> */
     private array $memo = [];
     private bool $complete = false;
+    private ?StorageException $failure = null;
 
     public function __construct(
         private readonly RedisClient $redis,
@@ -37,7 +42,7 @@ final class RedisFlagStore implements FlagStore
         if ($this->complete) {
             return null;
         }
-        $json = $this->redis->hGet($this->hashKey(), $key);
+        $json = $this->read(fn () => $this->redis->hGet($this->hashKey(), $key));
 
         return $this->memo[$key] = null === $json ? null : $this->decode($key, $json);
     }
@@ -46,7 +51,7 @@ final class RedisFlagStore implements FlagStore
     {
         if (!$this->complete) {
             $this->memo = [];
-            foreach ($this->redis->hGetAll($this->hashKey()) as $key => $json) {
+            foreach ($this->read(fn () => $this->redis->hGetAll($this->hashKey())) as $key => $json) {
                 $this->memo[(string) $key] = $this->decode((string) $key, $json);
             }
             $this->complete = true;
@@ -78,6 +83,28 @@ final class RedisFlagStore implements FlagStore
     {
         $this->memo = [];
         $this->complete = false;
+        $this->failure = null;
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(): T $command
+     *
+     * @return T
+     */
+    private function read(callable $command): mixed
+    {
+        if (null !== $this->failure) {
+            throw new StorageException('Redis was unavailable earlier in this request: '.$this->failure->getMessage(), 0, $this->failure);
+        }
+        try {
+            return $command();
+        } catch (StorageException $e) {
+            $this->failure = $e;
+
+            throw $e;
+        }
     }
 
     private function hashKey(): string

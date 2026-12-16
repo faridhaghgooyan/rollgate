@@ -81,6 +81,38 @@ final class RedisFlagStoreTest extends TestCase
         self::assertSame([], $this->store->all());
     }
 
+    public function testAfterAFailedReadSkipsRedisUntilReset(): void
+    {
+        $redis = new class extends \Rollgate\Tests\Fixtures\ArrayRedisClient {
+            public bool $down = true;
+
+            public function hGet(string $key, string $field): ?string
+            {
+                if ($this->down) {
+                    ++$this->calls;
+
+                    throw new StorageException('Connection refused');
+                }
+
+                return parent::hGet($key, $field);
+            }
+        };
+        $store = new RedisFlagStore($redis);
+
+        foreach (['a', 'b', 'c'] as $key) {
+            try {
+                $store->get($key);
+                self::fail('Expected a StorageException');
+            } catch (StorageException) {
+            }
+        }
+        self::assertSame(1, $redis->calls);
+
+        $redis->down = false;
+        $store->reset();
+        self::assertNull($store->get('a'));
+    }
+
     public function testCorruptDataIsAStorageError(): void
     {
         $this->redis->hSet('app:flags', 'a', '{"variants": "nope"}');
