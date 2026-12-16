@@ -1,6 +1,9 @@
 # Rollgate
 
 [![CI](https://github.com/faridhaghgooyan/rollgate/actions/workflows/ci.yml/badge.svg)](https://github.com/faridhaghgooyan/rollgate/actions/workflows/ci.yml)
+[![PHP](https://img.shields.io/badge/php-8.2%20%E2%80%93%208.5-777bb4)](composer.json)
+[![Symfony](https://img.shields.io/badge/symfony-6.4%20%7C%207%20%7C%208-black)](#symfony)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Self-hosted feature flags for PHP, stored in the Redis you already run. Gradual rollouts, instant kill switches and an admin UI, built on OpenFeature with Symfony and Laravel support.
 
