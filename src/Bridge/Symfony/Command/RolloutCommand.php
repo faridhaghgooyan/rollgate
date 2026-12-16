@@ -24,12 +24,13 @@ final class RolloutCommand extends AbstractFlagCommand
             ->addOption('otherwise', null, InputOption::VALUE_REQUIRED, 'Variant for everyone else', 'off')
             ->addAuditOptions()
             ->setHelp(<<<'HELP'
-                Replaces the flag's targeting with a percentage rollout:
+                Serves a variant to a percentage of targeting keys:
 
                   <info>php %command.full_name% new-checkout 10</info>
 
                 Raising the percentage later only adds users; nobody who had
-                the variant loses it.
+                the variant loses it. The flag's other targeting rules are
+                kept and still decide first.
                 HELP);
     }
 
